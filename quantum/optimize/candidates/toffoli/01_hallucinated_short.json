@@ -1,0 +1,1 @@
+{"note": "Looks plausible but drops the a-b phase correction: should FAIL", "n_qubits": 3, "gates": [["h", 2], ["cx", 1, 2], ["tdg", 2], ["cx", 0, 2], ["t", 2], ["cx", 1, 2], ["tdg", 2], ["cx", 0, 2], ["t", 1], ["t", 2], ["h", 2]]}

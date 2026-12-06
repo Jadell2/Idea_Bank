@@ -1,0 +1,8 @@
+numpy>=2.0
+qiskit>=2.0
+qiskit-aer>=0.15
+cirq-core>=1.4
+pennylane>=0.40
+pytest>=8
+# only for `optimize.loop --proposer claude`
+anthropic>=2.0

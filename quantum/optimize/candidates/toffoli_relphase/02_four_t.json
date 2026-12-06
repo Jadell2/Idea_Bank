@@ -1,0 +1,1 @@
+{"note": "Relative-phase Toffoli: 3 CNOT, 4 T", "n_qubits": 3, "gates": [["h", 2], ["t", 2], ["cx", 1, 2], ["tdg", 2], ["cx", 0, 2], ["t", 2], ["cx", 1, 2], ["tdg", 2], ["h", 2]]}
