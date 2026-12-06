@@ -19,7 +19,7 @@ quantum/
 │   ├── checker.py              deterministic verifier + scorer (CLI)
 │   ├── loop.py                 propose → verify → score → feed back
 │   └── candidates/             saved candidates for the offline replay demo
-└── tests/                      35 tests (cross-framework agreement, checker, loop)
+└── tests/                      38 tests (cross-framework agreement, checker, loop)
 ```
 
 ## Setup
@@ -33,7 +33,7 @@ git clone https://github.com/jadell2/idea_bank.git
 cd idea_bank/quantum
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q tests          # 35 passed
+python -m pytest -q tests          # 38 passed
 python examples/bell_four_frameworks.py
 python examples/grover_3q.py
 ```
@@ -90,6 +90,9 @@ Specs included:
 | `toffoli_relphase` | CCX up to per-input phases | 45 | Margolus gate: 7 gates, 3 CX (score 21) |
 | `full_adder` | `|a,b,c,0> → |a,b,a⊕b⊕c,MAJ>`; ccx weighted 15 | 3 Toffolis (188) | 1 Toffoli, using MAJ = (a⊕c)(b⊕c)⊕c (88) |
 | `ghz8` | 8-qubit GHZ state, minimum depth | linear chain, depth 8 | binary-tree fan-out, depth 4 |
+| `c3x` | exact 3-controlled NOT, Clifford+T, 1 clean ancilla | 3 exact Toffolis: 45 gates, 21 T (225) | relative-phase compute/uncompute around one exact Toffoli: 33 gates, 15 T (165) |
+
+Notes from the `c3x` session (Claude as the proposer, in chat): making all three Toffolis relative-phase fails the checker, because the middle one leaves phases on the output. Commutation-aware cancellation and deleting any one or two gates both found nothing to remove. The ancilla is required: every Clifford+T circuit on 4 qubits has determinant 1, while C3X has determinant -1, and no Clifford+T global phase fixes that. An exhaustive search showed the compute step (AND into a fresh |0> ancilla) needs more than 7 gates; the 8-gate case was not finished.
 
 To add a task, register a `Spec` in `optimize/specs.py` with a target function and a verified baseline. The checker and the loop work unchanged.
 

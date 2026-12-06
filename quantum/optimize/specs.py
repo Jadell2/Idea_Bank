@@ -146,3 +146,30 @@ register(Spec(
     target=_ghz(8), metric="depth", tiebreak=("gates",),
     baseline={"n_qubits": 8, "gates": [["h", 0]] + [["cx", k, k + 1] for k in range(7)]},
 ))
+
+
+def _c3x(b):  # c0, c1, c2, t -> c0, c1, c2, t xor (c0 and c1 and c2)
+    return [b[0], b[1], b[2], b[3] ^ (b[0] & b[1] & b[2])]
+
+
+def _toffoli_ct(c0: int, c1: int, t: int) -> list[list]:
+    """Textbook exact Toffoli in Clifford+T (15 gates, 7 T, 6 CX)."""
+    return [["h", t], ["cx", c1, t], ["tdg", t], ["cx", c0, t], ["t", t], ["cx", c1, t],
+            ["tdg", t], ["cx", c0, t], ["t", c1], ["t", t], ["h", t], ["cx", c0, c1],
+            ["t", c0], ["tdg", c1], ["cx", c0, c1]]
+
+
+register(Spec(
+    name="c3x",
+    description=(
+        "Implement a 3-controlled NOT exactly on wires (c0=0, c1=1, c2=2, t=3): "
+        "|c0,c1,c2,t> -> |c0, c1, c2, t XOR (c0 AND c1 AND c2)>, exact up to ONE global "
+        "phase, using only Clifford+T gates. One ancilla (wire 4) may be used; it starts "
+        "in |0> and must end in |0>."
+    ),
+    n_io=4, max_qubits=5, allowed_gates=CLIFFORD_T, kind="map",
+    target=classical(_c3x, 4), metric="qubits_x_gates",
+    tiebreak=("t_count", "cx_count", "depth"),
+    # compute c0.c1 into the ancilla, Toffoli(anc, c2 -> t), uncompute: 3 exact Toffolis
+    baseline={"n_qubits": 5, "gates": _toffoli_ct(0, 1, 4) + _toffoli_ct(4, 2, 3) + _toffoli_ct(0, 1, 4)},
+))
