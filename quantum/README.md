@@ -13,13 +13,14 @@ quantum/
 ├── examples/
 │   ├── bell_four_frameworks.py Bell state natively in NumPy, Qiskit(+Aer shots), Cirq, PennyLane
 │   ├── grover_3q.py            Grover search, NumPy matrices vs Qiskit gates, analytic check
+│   ├── grover_toy_mining.py    quantum "mining" of a toy hash with Grover (NumPy + Qiskit + Aer)
 │   └── export_for_hardware.py  verified circuit → transpiled + OpenQASM 3 for real backends
 ├── optimize/                   closed-loop circuit optimization
 │   ├── specs.py                plain-language specs (behaviour, not gates)
 │   ├── checker.py              deterministic verifier + scorer (CLI)
 │   ├── loop.py                 propose → verify → score → feed back
 │   └── candidates/             saved candidates for the offline replay demo
-└── tests/                      38 tests (cross-framework agreement, checker, loop)
+└── tests/                      43 tests (cross-framework agreement, checker, loop)
 ```
 
 ## Setup
@@ -33,7 +34,7 @@ git clone https://github.com/jadell2/idea_bank.git
 cd idea_bank/quantum
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q tests          # 38 passed
+python -m pytest -q tests          # 43 passed
 python examples/bell_four_frameworks.py
 python examples/grover_3q.py
 ```
@@ -90,6 +91,7 @@ Specs included:
 | `toffoli_relphase` | CCX up to per-input phases | 45 | Margolus gate: 7 gates, 3 CX (score 21) |
 | `full_adder` | `|a,b,c,0> → |a,b,a⊕b⊕c,MAJ>`; ccx weighted 15 | 3 Toffolis (188) | 1 Toffoli, using MAJ = (a⊕c)(b⊕c)⊕c (88) |
 | `ghz8` | 8-qubit GHZ state, minimum depth | linear chain, depth 8 | binary-tree fan-out, depth 4 |
+| `toyhash_oracle` | Grover phase oracle: flip the sign of nonces whose toy hash starts with `00`; ccx/ccz weighted 15 | copy nonce, hash out of place, phase kickback, uncompute: 9 qubits, 33 gates (927) | 2 CNOTs change variables, then the win condition is a polynomial with one cubic term: 4 qubits, 8 gates, 1 CCZ (88) |
 | `c3x` | exact 3-controlled NOT, Clifford+T, 1 clean ancilla | 3 exact Toffolis: 45 gates, 21 T (225) | relative-phase compute/uncompute around one exact Toffoli: 33 gates, 15 T (165) |
 
 Notes from the `c3x` session (Claude as the proposer, in chat): making all three Toffolis relative-phase fails the checker, because the middle one leaves phases on the output. Commutation-aware cancellation and deleting any one or two gates both found nothing to remove. The ancilla is required: every Clifford+T circuit on 4 qubits has determinant 1, while C3X has determinant -1, and no Clifford+T global phase fixes that. An exhaustive search showed the compute step (AND into a fresh |0> ancilla) needs more than 7 gates; the 8-gate case was not finished.
@@ -97,6 +99,24 @@ Notes from the `c3x` session (Claude as the proposer, in chat): making all three
 To add a task, register a `Spec` in `optimize/specs.py` with a target function and a verified baseline. The checker and the loop work unchanged.
 
 **Live mode** sends the spec and every checker report to Claude (`claude-opus-5-5`, adaptive thinking, `--effort high` by default, server-side refusal fallback enabled). Each round is one API call, and it costs tokens. Credentials: `ant auth login` (or set `ANTHROPIC_API_KEY`). On Windows `ant` has no installer, so the simplest route is a key from platform.claude.com → API keys, set for the current PowerShell session with `$env:ANTHROPIC_API_KEY = "sk-ant-..."`. Logs for each round go to `runs/<spec>-<time>/`.
+
+## Crypto example: quantum "mining" a toy hash
+
+`python examples/grover_toy_mining.py` runs a proof-of-work puzzle in miniature: find a 4-bit nonce whose hash starts with two zero bits. The hash is a 2-round Feistel network, a teaching toy and not secure. 4 of the 16 nonces win.
+
+- **Classical:** random guessing needs 3.4 hash evaluations on average.
+- **Grover:** one oracle call finds a winner with probability 1. NumPy, the Qiskit statevector, the analytic formula and 2000 Aer shots all agree.
+- **Oracle optimization** (`toyhash_oracle` spec, `optimize/candidates/toyhash_oracle/`):
+  1. Textbook (927): copy the nonce out, hash it, kick back a phase, uncompute.
+  2. In place (276): Feistel rounds are reversible, so the hash runs on the nonce wires themselves, and the constants cancel against the `== 00` test.
+  3. Phase polynomial (200): skip the hash and apply the win condition as Z, CZ and CCZ gates, one per term of its GF(2) polynomial.
+  4. Change of variables (88): after 2 CNOTs the polynomial has a single cubic term. One CCZ is the minimum, because the polynomial has degree 3 and a linear change of variables can't lower the degree.
+
+**Reality check for real cryptocurrencies.**
+- Grover's speedup is only quadratic: a difficulty of 2^d hashes needs about 2^(d/2) oracle calls.
+- Each call runs the full hash (for Bitcoin, double SHA-256) as a reversible circuit on error-corrected qubits, and those operations are far slower than an ASIC hash.
+- So the trick in step 3 does not scale: it only works because this toy hash's win condition is a low-degree polynomial, and a real hash's is not.
+- The more serious quantum risk to cryptocurrencies is Shor's algorithm against the elliptic-curve signatures that protect wallets, not mining. Moving to post-quantum signatures addresses that.
 
 ## 3. Sending circuits to real backends
 

@@ -1,0 +1,1 @@
+{"note": "No hash computation at all: the win condition written as a GF(2) polynomial of the nonce bits (x2 + x2x3 + x1x2 + x1x2x3 + x0x3 + x0x2 + x0x2x3 + x0x1x3), one Z/CZ/CCZ per term", "n_qubits": 4, "gates": [["z", 2], ["cz", 2, 3], ["cz", 1, 2], ["ccz", 1, 2, 3], ["cz", 0, 3], ["cz", 0, 2], ["ccz", 0, 2, 3], ["ccz", 0, 1, 3]]}

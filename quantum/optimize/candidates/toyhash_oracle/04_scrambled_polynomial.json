@@ -1,0 +1,1 @@
+{"note": "Change variables with 2 CNOTs first; the polynomial collapses to one cubic term. 1 CCZ is optimal: the polynomial has degree 3 and linear maps cannot lower the degree", "n_qubits": 4, "gates": [["cx", 0, 1], ["cx", 2, 0], ["z", 2], ["cz", 2, 3], ["cz", 1, 2], ["ccz", 0, 1, 3], ["cx", 2, 0], ["cx", 0, 1]]}

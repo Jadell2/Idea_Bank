@@ -173,3 +173,59 @@ register(Spec(
     # compute c0.c1 into the ancilla, Toffoli(anc, c2 -> t), uncompute: 3 exact Toffolis
     baseline={"n_qubits": 5, "gates": _toffoli_ct(0, 1, 4) + _toffoli_ct(4, 2, 3) + _toffoli_ct(0, 1, 4)},
 ))
+
+
+# ------------------------------------------------------------------ toy "mining" hash
+def toyhash(x: int) -> int:
+    """4-bit toy hash: a 2-round Feistel network (bijective, NOT secure).
+
+    Nonce bits x0 x1 | x2 x3 = L | R.  F(a, b) = (a AND b, a XOR b).
+      round 1: L ^= F(R)
+      round 2: R ^= F(L) ^ 11
+      hash   = R || L   (the 'leading bits' a miner cares about are R)
+    """
+    l0, l1, r0, r1 = (x >> 3) & 1, (x >> 2) & 1, (x >> 1) & 1, x & 1
+    l0, l1 = l0 ^ (r0 & r1), l1 ^ (r0 ^ r1)
+    r0, r1 = r0 ^ (l0 & l1) ^ 1, r1 ^ (l0 ^ l1) ^ 1
+    return (r0 << 3) | (r1 << 2) | (l0 << 1) | l1
+
+
+def is_winning_nonce(x: int, zero_bits: int = 2) -> bool:
+    """Mining rule: the hash must start with `zero_bits` zero bits."""
+    return toyhash(x) >> (4 - zero_bits) == 0
+
+
+def _phase_oracle(pred, n):
+    def target(x):
+        v = np.zeros(2**n, dtype=complex)
+        v[x] = -1 if pred(x) else 1
+        return v
+    return target
+
+
+register(Spec(
+    name="toyhash_oracle",
+    description=(
+        "Grover phase oracle for toy proof-of-work on a 4-qubit nonce register (wires 0-3): "
+        "|x> -> -|x> if toyhash(x) starts with two zero bits, else |x>, exact up to one global "
+        "phase. toyhash is a 2-round Feistel network on L = x0 x1, R = x2 x3 with "
+        "F(a, b) = (a AND b, a XOR b): round 1 L ^= F(R); round 2 R ^= F(L) ^ 11; the leading "
+        "hash bits are R. Ancillas (wires 4-8) may be used if returned to |0>. Multi-controlled "
+        "gates (ccx, ccz) cost 15 each, everything else 1."
+    ),
+    n_io=4, max_qubits=9, allowed_gates={"x", "h", "z", "cx", "cz", "ccx", "ccz", "swap"}, kind="map",
+    target=_phase_oracle(is_winning_nonce, 4), metric="weighted_cost",
+    gate_weights={"ccx": 15.0, "ccz": 15.0}, tiebreak=("gates", "depth"),
+    # textbook: copy the nonce into a hash register, run both rounds there, kick a
+    # phase off a |-> flag qubit, then uncompute everything (9 qubits)
+    baseline={"n_qubits": 9, "gates": (
+        [["cx", 0, 4], ["cx", 1, 5], ["cx", 2, 6], ["cx", 3, 7],            # copy nonce
+         ["ccx", 6, 7, 4], ["cx", 6, 5], ["cx", 7, 5],                      # round 1
+         ["ccx", 4, 5, 6], ["cx", 4, 7], ["cx", 5, 7], ["x", 6], ["x", 7],  # round 2
+         ["x", 8], ["h", 8],                                                # flag = |->
+         ["x", 6], ["x", 7], ["ccx", 6, 7, 8], ["x", 6], ["x", 7],          # R == 00 -> phase
+         ["h", 8], ["x", 8],
+         ["x", 7], ["x", 6], ["cx", 5, 7], ["cx", 4, 7], ["ccx", 4, 5, 6],  # undo round 2
+         ["cx", 7, 5], ["cx", 6, 5], ["ccx", 6, 7, 4],                      # undo round 1
+         ["cx", 3, 7], ["cx", 2, 6], ["cx", 1, 5], ["cx", 0, 4]])},         # uncopy
+))
