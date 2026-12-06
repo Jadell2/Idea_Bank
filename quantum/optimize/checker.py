@@ -103,7 +103,7 @@ def main() -> None:
     if a.candidate == "baseline":
         cand = spec.baseline
     else:
-        cand = sys.stdin.read() if a.candidate == "-" else Path(a.candidate).read_text()
+        cand = sys.stdin.read() if a.candidate == "-" else Path(a.candidate).read_text(encoding="utf-8")
     rep = check(spec, cand)
     print(json.dumps(rep, indent=2))
     sys.exit(0 if rep["passed"] else 1)

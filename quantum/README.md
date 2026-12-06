@@ -24,12 +24,30 @@ quantum/
 
 ## Setup
 
+Run every command from inside the `quantum` folder: `optimize` and `qlab` are found relative to it.
+
+macOS / Linux:
+
 ```bash
-cd quantum
+git clone https://github.com/jadell2/idea_bank.git
+cd idea_bank/quantum
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m pytest -q tests          # 35 passed
 python examples/bell_four_frameworks.py
 python examples/grover_3q.py
+```
+
+Windows PowerShell 5.1 has no `&&`, so put each command on its own line (or join them with `;`):
+
+```powershell
+git clone https://github.com/jadell2/idea_bank.git
+cd idea_bank\quantum
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1        # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+pip install -r requirements.txt
+python -m pytest -q tests
+python -m optimize.loop --spec full_adder --proposer replay
 ```
 
 ## 1. Simulate locally
@@ -75,7 +93,7 @@ Specs included:
 
 To add a task, register a `Spec` in `optimize/specs.py` with a target function and a verified baseline. The checker and the loop work unchanged.
 
-**Live mode** sends the spec and every checker report to Claude (`claude-opus-5-5`, adaptive thinking, `--effort high` by default, server-side refusal fallback enabled). Each round is one API call, and it costs tokens. Credentials: `ant auth login` (or set `ANTHROPIC_API_KEY`). Logs for each round go to `runs/<spec>-<time>/`.
+**Live mode** sends the spec and every checker report to Claude (`claude-opus-5-5`, adaptive thinking, `--effort high` by default, server-side refusal fallback enabled). Each round is one API call, and it costs tokens. Credentials: `ant auth login` (or set `ANTHROPIC_API_KEY`). On Windows `ant` has no installer, so the simplest route is a key from platform.claude.com → API keys, set for the current PowerShell session with `$env:ANTHROPIC_API_KEY = "sk-ant-..."`. Logs for each round go to `runs/<spec>-<time>/`.
 
 ## 3. Sending circuits to real backends
 

@@ -44,7 +44,7 @@ class ReplayProposer:
         if not self.files:
             raise StopIteration
         f = self.files.pop(0)
-        return f.read_text(), f"(replayed {f.name})"
+        return f.read_text(encoding="utf-8"), f"(replayed {f.name})"
 
 
 class ClaudeProposer:
@@ -55,7 +55,7 @@ class ClaudeProposer:
 
         self.client = anthropic.Anthropic()  # ANTHROPIC_API_KEY or `ant auth login` profile
         self.spec, self.model, self.effort = spec, model, effort
-        self.system = (HERE.parent / "SYSTEM_PROMPT.md").read_text()
+        self.system = (HERE.parent / "SYSTEM_PROMPT.md").read_text(encoding="utf-8")
         self.messages: list[dict] = []
 
     def _first_message(self) -> str:
@@ -161,10 +161,10 @@ def run(spec: Spec, proposer, rounds: int, out_dir: Path | None, quiet: bool = F
         if out_dir:
             out_dir.mkdir(parents=True, exist_ok=True)
             (out_dir / f"round_{r:02d}.json").write_text(json.dumps(
-                {"candidate": cand, "report": rep, "proposer_text": raw}, indent=1, default=str))
+                {"candidate": cand, "report": rep, "proposer_text": raw}, indent=1, default=str), encoding="utf-8")
         feedback = feedback_message(rep, best)
     if out_dir and best:
-        (out_dir / "best.json").write_text(json.dumps(best, indent=1))
+        (out_dir / "best.json").write_text(json.dumps(best, indent=1), encoding="utf-8")
     return best
 
 

@@ -19,7 +19,7 @@ from qlab import Circuit, numpy_sim  # noqa: E402
 
 path = Path(sys.argv[1]) if len(sys.argv) > 1 else (
     Path(__file__).resolve().parents[1] / "optimize/candidates/full_adder/03_one_toffoli.json")
-circ = Circuit.from_dict(json.loads(path.read_text()))
+circ = Circuit.from_dict(json.loads(path.read_text(encoding="utf-8")))
 qc = circ.to_qiskit()
 
 # 1. the Qiskit circuit is the same unitary as the NumPy reference

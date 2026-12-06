@@ -66,14 +66,14 @@ def test_baselines_verify(name):
 
 @pytest.mark.parametrize("path", sorted((ROOT / "optimize/candidates").glob("*/*.json")), ids=lambda p: f"{p.parent.name}/{p.name}")
 def test_saved_candidates_match_their_notes(path):
-    cand = json.loads(path.read_text())
+    cand = json.loads(path.read_text(encoding="utf-8"))
     expect_pass = "should FAIL" not in cand.get("note", "")
     assert check(SPECS[path.parent.name], cand)["passed"] is expect_pass
 
 
 def test_relative_phase_toffolis_are_not_exact_toffolis():
     for f in ("02_four_t.json", "03_margolus.json"):
-        cand = json.loads((ROOT / "optimize/candidates/toffoli_relphase" / f).read_text())
+        cand = json.loads((ROOT / "optimize/candidates/toffoli_relphase" / f).read_text(encoding="utf-8"))
         assert check(SPECS["toffoli_relphase"], cand)["passed"]
         cand_ct = {"n_qubits": 3, "gates": [g for g in cand["gates"]]}
         rep = check(SPECS["toffoli"], cand_ct)
@@ -104,7 +104,7 @@ def test_claude_proposer_plumbing_with_fake_client(monkeypatch):
     a wrong circuit first, then the correct one after seeing checker feedback."""
     replies = iter([
         "Try this:\n```json\n{\"n_qubits\": 8, \"gates\": [[\"h\", 0], [\"cx\", 0, 1]]}\n```",
-        "Fixed:\n```json\n" + (ROOT / "optimize/candidates/ghz8/02_log_depth.json").read_text() + "```",
+        "Fixed:\n```json\n" + (ROOT / "optimize/candidates/ghz8/02_log_depth.json").read_text(encoding="utf-8") + "```",
     ])
     seen = []
 
